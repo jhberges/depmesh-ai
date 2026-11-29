@@ -45,7 +45,7 @@ jobs:
           set -euo pipefail
           mkdir -p dist
           ldflags="-s -w -X github.com/jhberges/depmesh-ai/internal/gate.Version=${VERSION}"
-          for platform in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64; do
+          for platform in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
             os="${platform%/*}"; arch="${platform#*/}"
             stage="build/${os}_${arch}"
             mkdir -p "$stage"
@@ -70,6 +70,11 @@ jobs:
           # everything else, which is what lets a paranoid user verify the
           # script before piping it to a shell.
           cp scripts/install.sh scripts/install.ps1 dist/
+          #
+          # Never replace an asset on a published release. checksums.txt, the
+          # installers and the winget manifests (winget.yml) all pin these
+          # hashes, so a re-uploaded zip breaks every one of them for that
+          # version. Fix forward with a new release instead.
           (cd dist && sha256sum ./* > checksums.txt)
           ls -la dist
 
@@ -83,6 +88,19 @@ jobs:
             --title "$VERSION" \
             --generate-notes \
             dist/*
+
+  # Submits the release to microsoft/winget-pkgs. After the release, like the
+  # image, and a failure here leaves the release itself intact: re-run it from
+  # the Winget workflow. Skips itself when WINGET_TOKEN is not configured.
+  winget:
+    needs: release
+    permissions:
+      contents: read
+    uses: ./.github/workflows/winget.yml
+    with:
+      version: ${{ needs.release.outputs.version }}
+    secrets:
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
 
   # The container image for `depmesh-ai api`, published to GHCR alongside the
   # tarballs. It runs after the release so a failed release never leaves a

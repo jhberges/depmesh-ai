@@ -75,6 +75,22 @@ Set `$GITHUB_TOKEN` when the repository is private, or
 installers are themselves release assets listed in `checksums.txt`, so they can
 be verified before being piped to a shell.
 
+With [winget](https://learn.microsoft.com/windows/package-manager/) on
+Windows (x64 and arm64):
+
+```powershell
+winget install jhberges.depmesh-ai
+```
+
+This installs the binary only and puts `depmesh-ai` on your `PATH`. Winget
+has no post-install step, so it does **not** register the MCP server with any
+client. Either run `install.ps1` as well (it installs its own copy of the
+binary and then configures clients), or register it by hand as described in
+[Global setup](#global-setup), using `depmesh-ai` as the command, for example
+`claude mcp add depmesh --scope user -- depmesh-ai serve`. `winget upgrade`
+keeps it current; new releases appear there once Microsoft's review merges
+them, usually within a few days.
+
 Without the installer:
 
 ```bash

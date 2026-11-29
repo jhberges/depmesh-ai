@@ -136,13 +136,15 @@ if ($PSVersionTable.PSVersion.Major -lt 5) {
 	Stop-Install "PowerShell 5.1 or newer is required (found $($PSVersionTable.PSVersion))"
 }
 
-# Only windows/amd64 is built; ARM64 Windows runs it under emulation.
+# windows/amd64 and windows/arm64 are built. Releases before the arm64 build
+# existed only have amd64, which ARM64 Windows runs under emulation, so arm64
+# falls back to it when the release has no native asset.
 $arch = $env:PROCESSOR_ARCHITECTURE
 if ($env:PROCESSOR_ARCHITEW6432) { $arch = $env:PROCESSOR_ARCHITEW6432 }
 switch ($arch) {
-	'AMD64' { }
-	'ARM64' { Write-Warn 'no native arm64 build — installing the amd64 binary, which Windows runs under emulation' }
-	default { Stop-Install "unsupported CPU architecture: $arch (built: amd64)" }
+	'AMD64' { $GoArch = 'amd64' }
+	'ARM64' { $GoArch = 'arm64' }
+	default { Stop-Install "unsupported CPU architecture: $arch (built: amd64, arm64)" }
 }
 
 # PowerShell 5.1 still defaults to TLS 1.0, which github.com rejects.
@@ -151,7 +153,7 @@ try {
 		[Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 } catch { }
 
-Write-Step "platform: windows/amd64 (PowerShell $($PSVersionTable.PSVersion))"
+Write-Step "platform: windows/$GoArch (PowerShell $($PSVersionTable.PSVersion))"
 
 function Invoke-Download($url, $outFile, $accept) {
 	$headers = @{}
@@ -213,7 +215,7 @@ $Bin = Join-Path $InstallDir $BinName
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ("depmesh-install-" + [Guid]::NewGuid().ToString('n').Substring(0, 8))
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 try {
-	$archive = "depmesh_${Version}_windows_amd64.zip"
+	$archive = "depmesh_${Version}_windows_${GoArch}.zip"
 
 	# Private repos are only reachable through the API asset endpoint, which
 	# serves the file itself only when asked for octet-stream — otherwise it
@@ -233,11 +235,26 @@ try {
 
 	Write-Step "downloading $archive"
 	$url = Get-AssetUrl $archive
-	if (-not $url) { Stop-Install "release $Version has no asset named $archive" }
 	$zip = Join-Path $tmp $archive
-	try { Invoke-Download $url $zip $accept | Out-Null }
-	catch {
-		Stop-Install "download failed: $url`n  $($_.Exception.Message)`n  release $Version may not exist, or the repository is private — set `$GITHUB_TOKEN"
+	$downloaded = $false
+	if ($url) {
+		try { Invoke-Download $url $zip $accept | Out-Null; $downloaded = $true }
+		catch { $err = $_.Exception.Message }
+	}
+	if (-not $downloaded -and $GoArch -eq 'arm64') {
+		# Older releases have no native arm64 build.
+		Write-Warn "release $Version has no native arm64 build — installing the amd64 binary, which Windows runs under emulation"
+		$archive = "depmesh_${Version}_windows_amd64.zip"
+		$url = Get-AssetUrl $archive
+		$zip = Join-Path $tmp $archive
+		if ($url) {
+			try { Invoke-Download $url $zip $accept | Out-Null; $downloaded = $true }
+			catch { $err = $_.Exception.Message }
+		}
+	}
+	if (-not $url) { Stop-Install "release $Version has no asset named $archive" }
+	if (-not $downloaded) {
+		Stop-Install "download failed: $url`n  $err`n  release $Version may not exist, or the repository is private — set `$GITHUB_TOKEN"
 	}
 
 	$sumsUrl = Get-AssetUrl 'checksums.txt'

@@ -1,0 +1,24 @@
+# Actions are pinned to commit SHAs and both Dockerfile stages to digests, so
+# nothing upstream can move under us — which also means nothing upstream fixes
+# itself for us. This is what turns "pinned" into "pinned and still patched".
+#
+# No gomod entry: the module has no external dependencies (CI enforces it),
+# and the Go toolchain is the go directive in go.mod, bumped by hand together
+# with the golang image tag in the Dockerfile.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      images:
+        patterns: ["*"]

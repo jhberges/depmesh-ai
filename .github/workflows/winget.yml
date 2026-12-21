@@ -39,7 +39,9 @@ jobs:
   submit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Submit to winget-pkgs
         env:
@@ -56,6 +58,12 @@ jobs:
 
           tag="$INPUT_VERSION"
           [[ "$tag" == v* ]] || tag="v$tag"
+          # The tag becomes a branch name and a path under manifests/ in a
+          # repository pushed with WINGET_TOKEN, so `../` and friends stop here.
+          if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::'$tag' is not a vX.Y.Z version"
+            exit 1
+          fi
           version="${tag#v}"
           id="jhberges.depmesh-ai"
           upstream="microsoft/winget-pkgs"

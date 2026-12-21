@@ -11,7 +11,9 @@
 # BUILDPLATFORM keeps the toolchain native and lets Go cross-compile to
 # TARGETARCH — buildx would otherwise emulate the whole build under QEMU for
 # the arm64 image, which costs minutes to produce an identical static binary.
-FROM --platform=$BUILDPLATFORM golang:1.24-alpine AS builder
+# Pinned by digest as well as tag, like the runtime stage below: a tag is a
+# mutable pointer, and the builder is what compiles the shipped binary.
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS builder
 
 ARG TARGETOS
 ARG TARGETARCH
@@ -53,7 +55,7 @@ RUN mkdir -p /out/varlog
 #
 # Not Alpine: a package manager and a libc inside a supply-chain tool's image is
 # the thing this project's zero-dependency stance exists to argue against.
-FROM gcr.io/distroless/static-debian12:nonroot@sha256:1b7b9f0f0e0a1d2155f531db587cc48ec26aaf97ab64364225f5bf18a054e66a
+FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
 
 ARG VERSION=dev
 

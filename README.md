@@ -545,6 +545,11 @@ LLM-hallucinated name. With telemetry enabled — and only then — those
 observations are reported so slopsquat target names can be tracked before
 attackers register them.
 
+The hosted service at depmesh.com keeps reports for one year, then keeps
+only an anonymous count per package name. It stores no IP addresses, and
+tenant owners can delete their data at any time. See the
+[privacy policy](https://depmesh.com/privacy.html).
+
 Privacy by design: the payload is exactly `{ecosystem, package, time,
 tool_version}` for nonexistent-package rejections only. No usernames,
 hostnames, repository names, or IP-derived data; failures never affect the

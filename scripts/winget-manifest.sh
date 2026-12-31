@@ -36,7 +36,12 @@ version="${tag#v}"
 
 id="jhberges.depmesh-ai"
 repo="https://github.com/jhberges/depmesh-ai"
-schema="1.10.0"
+# winget-pkgs refuses manifests below its current floor; match what new
+# packages there use.
+schema="1.28.0"
+# Required by winget policy 1.5.1 because the tool can send telemetry. The page
+# lives in depmesh-front; keep this URL stable.
+privacy="https://depmesh.com/privacy.html"
 date="${RELEASE_DATE:-$(date -u +%Y-%m-%d)}"
 
 # checksums.txt comes from `sha256sum ./*`, so names carry a ./ prefix.
@@ -94,6 +99,7 @@ PackageLocale: en-US
 Publisher: jhberges
 PublisherUrl: https://github.com/jhberges
 PublisherSupportUrl: ${repo}/issues
+PrivacyUrl: ${privacy}
 PackageName: depmesh-ai
 PackageUrl: ${repo}
 License: Apache-2.0
